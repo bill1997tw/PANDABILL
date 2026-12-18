@@ -8,3 +8,4 @@
   - tests/personal-fx.test.ts 5 案例；全套 84/84，tsc --noEmit 通過。
 - 尚未接入：Prisma schema／Neon 遷移（帳本 defaultCurrency 等、支出原幣欄位、待換算表、webhook 去重）、匯率提供者與快取、LINE 對話流程與開場語、群組不換幣回歸。
 - 待老闆裁決：① 匯率服務（計畫建議 ExchangeRate-API 免費版，需註冊帳號與後端金鑰）② Neon 遷移與正式部署（build:production 會自動 migrate deploy）③ 推送分支前確認 Vercel Preview 環境不連正式 Neon。
+- 2026-12-18：panda_bill 的 Preview 與 Production 共用 DATABASE_URL、LINE 金鑰與 Supabase service role（僅看名稱）。故在 vercel.json 對本分支與 Codex 分支關閉自動部署後才推送；隔離測試庫仍待建立。
