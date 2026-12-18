@@ -26,9 +26,11 @@ import {
 } from "@/lib/commands/repayment";
 import {
   getExpenseGuideText,
+  getGroupGuideText,
   getPaymentSetupGuideText,
   getSettlementMenuText,
-  getXiaoerMenuText
+  getUsageGuideText,
+  getWelcomeReply
 } from "@/lib/commands/help";
 import {
   clearMenuContext,
@@ -265,12 +267,17 @@ async function showMenu(
   });
 
   if (mode === "xiaoer") {
-    return getXiaoerMenuText();
+    return getWelcomeReply(event.source);
   }
 
-  return mode === "settlement"
-    ? getSettlementMenuText()
-    : getPersonalAccountingMenuText();
+  if (mode === "settlement") {
+    const guide = chatType === "user"
+      ? "\n\n大人，以上多人結算功能請在活動群組輸入【算帳】後操作唷～"
+      : "";
+    return getSettlementMenuText() + guide;
+  }
+
+  return getPersonalAccountingMenuText();
 }
 
 async function resolveShortcutCommand(
@@ -2484,6 +2491,20 @@ async function handleMessageEvent(event: LineMessageEvent): Promise<LineTextRepl
       return handlePersonalLedgerCommand(event, parsed);
     }
 
+    // Explicit menu actions must not be saved as free-form payment notes.
+    if (parsed.kind === "usage-help") {
+      return getUsageGuideText();
+    }
+    if (parsed.kind === "group-help") {
+      return getGroupGuideText();
+    }
+    if (parsed.kind === "xiaoer-help") {
+      return showMenu(event, "xiaoer");
+    }
+    if (parsed.kind === "settlement-help") {
+      return showMenu(event, "settlement");
+    }
+
     const paymentReply = await handlePaymentSetupResponse(lineUserId, rawText);
     if (paymentReply) {
       return paymentReply;
@@ -2494,14 +2515,6 @@ async function handleMessageEvent(event: LineMessageEvent): Promise<LineTextRepl
       if (personalExpenseReply) {
         return personalExpenseReply;
       }
-    }
-
-    if (parsed.kind === "xiaoer-help") {
-      return showMenu(event, "xiaoer");
-    }
-
-    if (parsed.kind === "settlement-help") {
-      return showMenu(event, "settlement");
     }
 
     if (parsed.kind === "shortcut") {
@@ -2834,6 +2847,12 @@ async function handleMessageEvent(event: LineMessageEvent): Promise<LineTextRepl
     case "xiaoer-help":
       return showMenu(event, "xiaoer");
 
+    case "usage-help":
+      return getUsageGuideText();
+
+    case "group-help":
+      return getGroupGuideText();
+
     case "settlement-help":
       return showMenu(event, "settlement");
 
@@ -2844,7 +2863,7 @@ async function handleMessageEvent(event: LineMessageEvent): Promise<LineTextRepl
     case "personal-ledger-delete-last":
     case "personal-ledger-end":
     case "personal-ledger-history":
-      return "個人記帳請私訊小二使用；群組分帳功能不受影響。";
+      return "大人，個人記帳請私訊小二輸入【記帳】，不需建立活動，也不會影響群組分帳唷～";
 
     case "current-settlement":
       return handleSettlement(event);
@@ -2956,20 +2975,9 @@ async function handleJoinLikeEvent(event: LineJoinLikeEvent) {
       lineGroupId,
       groupId: binding?.group.id
     });
-
-    return [
-      "我已加入這個群組，可直接建立活動與記帳。",
-      "",
-      `群組 ID：${lineGroupId ?? "未知"}`,
-      "",
-      "例如輸入：",
-      "建立活動 宜蘭三天兩夜",
-      "",
-      "輸入「小二」或「算帳」可查看功能。"
-    ].join("\n");
   }
 
-  return "請在群組中邀請小二，或私聊輸入【設定】設定收款方式。";
+  return getWelcomeReply(event.source, true);
 }
 
 export async function handleLineEvent(

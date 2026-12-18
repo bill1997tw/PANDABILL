@@ -51,6 +51,14 @@ export function parseLineCommand(text: string): ParsedLineCommand {
     return { kind: "xiaoer-help" };
   }
 
+  if (normalized === "使用說明") {
+    return { kind: "usage-help" };
+  }
+
+  if (normalized === "多人分帳") {
+    return { kind: "group-help" };
+  }
+
   if (normalized === "算帳") {
     return { kind: "settlement-help" };
   }

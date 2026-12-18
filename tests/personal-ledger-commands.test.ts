@@ -12,6 +12,7 @@ import { shouldTreatAsPersonalLedgerNameInput } from "../lib/personal-ledger/rou
 
 const expectedMenu = [
   "大人要記點花費嗎？小二替您記著～",
+  "第一次請選【1】建立獨立帳本；已有帳本可直接輸入「早餐80」。",
   "",
   "1. 開始記帳",
   "2. 查看本次花費",

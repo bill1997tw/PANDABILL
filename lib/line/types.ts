@@ -34,6 +34,8 @@ export type ParsedLineCommand =
   | { kind: "menu-context-required" }
   | { kind: "shortcut"; number: number; payload?: string }
   | { kind: "xiaoer-help" }
+  | { kind: "usage-help" }
+  | { kind: "group-help" }
   | { kind: "settlement-help" }
   | { kind: "personal-ledger-menu" }
   | { kind: "personal-ledger-start" }

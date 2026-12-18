@@ -1,16 +1,35 @@
 const LINE_REPLY_ENDPOINT = "https://api.line.me/v2/bot/message/reply";
 
-export type LineTextReplyPayload = string;
+export type LineTextReplyPayload = string | {
+  text: string;
+  quickReplies: { label: string; text: string }[];
+};
 
 type LineTextMessage = {
   type: "text";
   text: string;
+  quickReply?: {
+    items: {
+      type: "action";
+      action: { type: "message"; label: string; text: string };
+    }[];
+  };
 };
 
-function toLineTextMessage(input: LineTextReplyPayload): LineTextMessage {
+export function toLineTextMessage(input: LineTextReplyPayload): LineTextMessage {
+  if (typeof input === "string") {
+    return { type: "text", text: input };
+  }
+
   return {
     type: "text",
-    text: input
+    text: input.text,
+    quickReply: {
+      items: input.quickReplies.map(({ label, text }) => ({
+        type: "action",
+        action: { type: "message", label, text }
+      }))
+    }
   };
 }
 

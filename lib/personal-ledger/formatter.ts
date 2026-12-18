@@ -31,6 +31,7 @@ function compactPersonalText(text: string) {
 export function getPersonalAccountingMenuText() {
   return [
     "大人要記點花費嗎？小二替您記著～",
+    "第一次請選【1】建立獨立帳本；已有帳本可直接輸入「早餐80」。",
     "",
     "1. 開始記帳",
     "2. 查看本次花費",
@@ -103,7 +104,7 @@ export function getNoActivePersonalLedgerText() {
   return [
     "目前沒有進行中的個人記帳～",
     "",
-    "輸入「開始記帳」即可建立新的帳本。"
+    "輸入【記帳】查看選單，或輸入【開始記帳】建立新的帳本。"
   ].join("\n");
 }
 

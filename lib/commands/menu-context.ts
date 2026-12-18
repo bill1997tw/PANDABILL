@@ -105,5 +105,5 @@ export function resolveMenuModeFromContext(
 }
 
 export function getMenuContextExpiredPrompt() {
-  return "請先輸入「小二」、「算帳」或「記帳」，小二才知道大人要使用哪一套功能。";
+  return "大人，個人記帳請私訊小二輸入【記帳】；多人分帳請在群組輸入【小二】或【算帳】。";
 }
