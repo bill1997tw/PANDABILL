@@ -40,42 +40,43 @@ enum PersonalLedgerStatus {
 enum PersonalLedgerPendingActionType {
   awaiting_name
   awaiting_end_confirmation
+  awaiting_currency
 }
 
 model Group {
-  id             String            @id @default(cuid())
-  lineGroupId    String?           @unique
-  name           String?
-  status         GroupStatus       @default(active)
-  lineJoinCode   String            @unique
+  id               String            @id @default(cuid())
+  lineGroupId      String?           @unique
+  name             String?
+  status           GroupStatus       @default(active)
+  lineJoinCode     String            @unique
   currentSessionId String?
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @updatedAt
-  members        Member[]
-  ledgers        Ledger[]          @relation("GroupSessions")
-  currentSession Ledger?           @relation("CurrentGroupSession", fields: [currentSessionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
-  expenses       Expense[]
-  repayments     Repayment[]
-  lineBindings   LineChatBinding[]
-  pendingActions PendingAction[]
-  menuContexts MenuContext[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  members          Member[]
+  ledgers          Ledger[]          @relation("GroupSessions")
+  currentSession   Ledger?           @relation("CurrentGroupSession", fields: [currentSessionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  expenses         Expense[]
+  repayments       Repayment[]
+  lineBindings     LineChatBinding[]
+  pendingActions   PendingAction[]
+  menuContexts     MenuContext[]
 }
 
 model Ledger {
-  id                  String       @id @default(cuid())
+  id                  String              @id @default(cuid())
   groupId             String
   name                String
-  status              LedgerStatus @default(active)
+  status              LedgerStatus        @default(active)
   creatorLineUserId   String?
-  isCollectingMembers Boolean      @default(false)
-  startedAt           DateTime     @default(now())
+  isCollectingMembers Boolean             @default(false)
+  startedAt           DateTime            @default(now())
   endedAt             DateTime?
   archivedAt          DateTime?
-  isActive            Boolean      @default(false)
-  createdAt           DateTime     @default(now())
-  updatedAt           DateTime     @updatedAt
-  group               Group        @relation("GroupSessions", fields: [groupId], references: [id], onDelete: Cascade)
-  currentForGroups    Group[]      @relation("CurrentGroupSession")
+  isActive            Boolean             @default(false)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  group               Group               @relation("GroupSessions", fields: [groupId], references: [id], onDelete: Cascade)
+  currentForGroups    Group[]             @relation("CurrentGroupSession")
   expenses            Expense[]
   repayments          Repayment[]
   participants        LedgerParticipant[]
@@ -140,46 +141,79 @@ model LineUserProfile {
 }
 
 model PersonalLedger {
-  id             String                       @id @default(cuid())
-  lineUserId     String
-  name           String
-  status         PersonalLedgerStatus         @default(active)
-  createdAt      DateTime                     @default(now())
-  updatedAt      DateTime                     @updatedAt
-  endedAt        DateTime?
-  expenses       PersonalExpense[]
-  pendingActions PersonalLedgerPendingAction[]
+  id                 String                        @id @default(cuid())
+  lineUserId         String
+  name               String
+  status             PersonalLedgerStatus          @default(active)
+  defaultCurrency    String                        @default("TWD")
+  createdAt          DateTime                      @default(now())
+  updatedAt          DateTime                      @updatedAt
+  endedAt            DateTime?
+  expenses           PersonalExpense[]
+  pendingActions     PersonalLedgerPendingAction[]
+  pendingConversions PersonalPendingConversion[]
 
   @@index([lineUserId, status, createdAt])
   @@index([lineUserId, createdAt])
 }
 
 model PersonalExpense {
-  id          String         @id @default(cuid())
-  ledgerId    String
-  lineUserId  String
-  item        String
-  amountCents Int
-  category    String?
-  note        String?
-  spentAt     DateTime       @default(now())
-  createdAt   DateTime       @default(now())
-  ledger      PersonalLedger @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  id               String         @id @default(cuid())
+  ledgerId         String
+  lineUserId       String
+  item             String
+  amountCents      Int
+  category         String?
+  note             String?
+  spentAt          DateTime       @default(now())
+  createdAt        DateTime       @default(now())
+  originalAmount   Decimal?       @db.Decimal(24, 6)
+  originalCurrency String?
+  fxRate           Decimal?       @db.Decimal(30, 16)
+  fxRateSource     String?
+  fxRateAsOf       DateTime?
+  ledger           PersonalLedger @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
 
   @@index([ledgerId, createdAt])
   @@index([lineUserId, createdAt])
 }
 
+model PersonalPendingConversion {
+  id               String         @id @default(cuid())
+  ledgerId         String
+  lineUserId       String
+  item             String
+  originalAmount   Decimal        @db.Decimal(24, 6)
+  originalCurrency String
+  category         String?
+  inputOrder       Int            @default(0)
+  spentAt          DateTime       @default(now())
+  createdAt        DateTime       @default(now())
+  ledger           PersonalLedger @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+
+  @@index([ledgerId, createdAt])
+  @@index([lineUserId, createdAt])
+}
+
+model LineEventReceipt {
+  eventKey   String   @id
+  lineUserId String?
+  result     Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
 model PersonalLedgerPendingAction {
-  id           String                          @id @default(cuid())
-  chatId       String
-  lineUserId   String
-  actionType   PersonalLedgerPendingActionType
+  id             String                          @id @default(cuid())
+  chatId         String
+  lineUserId     String
+  actionType     PersonalLedgerPendingActionType
   targetLedgerId String?
-  expiresAt    DateTime
-  createdAt    DateTime                        @default(now())
-  updatedAt    DateTime                        @updatedAt
-  targetLedger PersonalLedger?                 @relation(fields: [targetLedgerId], references: [id], onDelete: Cascade)
+  expiresAt      DateTime
+  createdAt      DateTime                        @default(now())
+  updatedAt      DateTime                        @updatedAt
+  targetLedger   PersonalLedger?                 @relation(fields: [targetLedgerId], references: [id], onDelete: Cascade)
 
   @@unique([chatId, lineUserId])
   @@index([lineUserId, expiresAt])
@@ -218,17 +252,17 @@ model ExpenseParticipant {
 }
 
 model Repayment {
-  id         String   @id @default(cuid())
+  id          String   @id @default(cuid())
   amountCents Int
-  createdAt  DateTime @default(now())
-  groupId    String
-  ledgerId   String
-  payerId    String
-  receiverId String
-  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  ledger     Ledger   @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
-  payer      Member   @relation("RepaymentPayer", fields: [payerId], references: [id], onDelete: Restrict)
-  receiver   Member   @relation("RepaymentReceiver", fields: [receiverId], references: [id], onDelete: Restrict)
+  createdAt   DateTime @default(now())
+  groupId     String
+  ledgerId    String
+  payerId     String
+  receiverId  String
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  ledger      Ledger   @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  payer       Member   @relation("RepaymentPayer", fields: [payerId], references: [id], onDelete: Restrict)
+  receiver    Member   @relation("RepaymentReceiver", fields: [receiverId], references: [id], onDelete: Restrict)
 
   @@index([groupId, createdAt])
   @@index([ledgerId, createdAt])
@@ -237,18 +271,18 @@ model Repayment {
 }
 
 model LedgerParticipant {
-  id          String   @id @default(cuid())
-  ledgerId     String
-  memberId     String
-  lineUserId   String?
-  displayName  String
-  isActive     Boolean  @default(true)
-  joinedAt     DateTime @default(now())
-  leftAt       DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  ledger       Ledger   @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
-  member       Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  id          String    @id @default(cuid())
+  ledgerId    String
+  memberId    String
+  lineUserId  String?
+  displayName String
+  isActive    Boolean   @default(true)
+  joinedAt    DateTime  @default(now())
+  leftAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  ledger      Ledger    @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  member      Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
 
   @@unique([ledgerId, memberId])
   @@index([ledgerId, isActive, updatedAt])
@@ -289,32 +323,32 @@ model MenuContext {
 }
 
 model LineChatBinding {
-  id                     String   @id @default(cuid())
-  chatId                 String   @unique
+  id                     String    @id @default(cuid())
+  chatId                 String    @unique
   chatType               String
   lineUserId             String?
   groupId                String
   pendingDeleteExpenseId String?
   lastMenuMode           String?
   lastMenuShownAt        DateTime?
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
-  group                  Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  group                  Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
 
   @@index([groupId, updatedAt])
 }
 
 model TravelCloudSyncJob {
-  id           String   @id @default(cuid())
-  entryType    String
-  localEntryId String
-  payload      Json
-  status       String   @default("pending")
-  attempts     Int      @default(0)
-  lastError    String?
+  id            String   @id @default(cuid())
+  entryType     String
+  localEntryId  String
+  payload       Json
+  status        String   @default("pending")
+  attempts      Int      @default(0)
+  lastError     String?
   nextAttemptAt DateTime @default(now())
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   @@unique([entryType, localEntryId])
   @@index([status, nextAttemptAt])
